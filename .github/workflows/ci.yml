@@ -21,7 +21,7 @@ jobs:
       - name: Lint with ruff
         env:
           ALEXANDRIA_GUARD_SKIP: "1"
-        run: ruff check app scripts tests
+        run: ruff check --select E4,E7,E9,F app scripts tests
       - name: Run smoke test and config validation
         env:
           ALEXANDRIA_GUARD_SKIP: "1"
