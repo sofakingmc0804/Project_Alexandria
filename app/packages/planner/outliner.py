@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-import json, yaml
+import json
+import yaml
 from pathlib import Path
-from typing import List, Dict, Any
 
 def load_config(p):
-    with open(p, encoding='utf-8-sig') as f: return yaml.safe_load(f)
+    with open(p, encoding='utf-8-sig') as f:
+        return yaml.safe_load(f)
 
 def load_segments(j):
-    with open(Path(j)/'segments.json') as f: return json.load(f).get('segments',[])
+    with open(Path(j)/'segments.json', encoding='utf-8') as f:
+        return json.load(f).get('segments',[])
 
-def est_dur(s): return (s['end_ms']-s['start_ms'])/60000
+def est_dur(s):
+    return (s['end_ms']-s['start_ms'])/60000
 
 def create_chapters(segs, target, mode='full'):
     if not segs:
@@ -50,7 +53,8 @@ def create_chapters(segs, target, mode='full'):
     for i in range(n):
         end = len(selected) if i==n-1 else min(idx+per,len(selected))
         cseg = selected[idx:end]
-        if not cseg: break
+        if not cseg:
+            break
         txt = cseg[0]['text']
         chs.append({'chapter_id':f'ch{i+1:02d}','title':f'Chapter {i+1}','description':txt[:50]+'...' if len(txt)>50 else txt,'segment_ids':[s['id'] for s in cseg],'duration_minutes':round(sum(est_dur(s) for s in cseg),2),'order':i+1})
         idx=end
@@ -71,7 +75,8 @@ def generate_outline(jdir):
     chs, actual_target = create_chapters(segs,target,mode)
     val = validate_outline(chs,actual_target)
     out = {'job_id':jpath.name,'target_duration_minutes':target,'actual_target_minutes':actual_target,'length_mode':mode,'chapters':chs,'validation':val}
-    with open(jpath/'outline.yaml','w') as f: yaml.dump(out,f,default_flow_style=False,sort_keys=False)
+    with open(jpath/'outline.yaml','w', encoding='utf-8') as f:
+        yaml.dump(out,f,default_flow_style=False,sort_keys=False)
     print(f' Created {len(chs)} chapters, {val["total_duration"]} min')
     return out
 

@@ -160,6 +160,8 @@
 [START 2025-10-27T22:30Z] REM-040.4 - Creating checker.py unit tests
 [FINISH 2025-10-27T22:45Z] REM-040.4 - Created 14 unit tests for checker.py (continuity, blockers, reports)
 [FINISH 2025-10-27T23:00Z] REM-040 - Completed Phase 3 testing with 52 total unit tests (all passing)
+[START 2026-12-18T06:20Z] REM-090 - Fix missing scaffold dirs, UTF-16 source encodings, lint/deprecation warnings, and add CI
+[FINISH 2026-12-18T06:20Z] REM-090 - Fixed scaffold directories, UTF-8 encoding, ruff lint, and deprecation warnings
 <!-- PROGRESS LOG END -->
 [START 2025-10-17T14:00Z] T6.01 - Update outliner.py to support length_mode variants
 [FINISH 2025-10-17T14:15Z] T6.01 - Outliner now supports full/condensed/topic_focus modes with segment selection and duration targeting
@@ -279,6 +281,9 @@
   - [x] REM-080.2 Enhance HostConfig with language attribute
   - [x] REM-080.3 Add target_language parameter to synthesize_script()
   - [x] REM-080.4 Create 21 new tests for multilingual voice selection and synthesis
+
+- [x] REM-090 Fix scaffold directory tracking, UTF-16 file encoding, ruff lint, and deprecation warnings.
+  **Done when**: Required scaffold dirs are tracked, all Python files are UTF-8, `ruff check` passes cleanly, and unit/smoke tests pass.
 
 ---
 

@@ -5,8 +5,6 @@ Tests continuity verification and quality checks.
 """
 
 import json
-import pytest
-from pathlib import Path
 from app.packages.continuity import checker
 
 

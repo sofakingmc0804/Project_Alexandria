@@ -6,50 +6,36 @@ Runs RAGAS, WER, LUFS checks and aggregates results
 import json
 import sys
 from pathlib import Path
-from typing import Dict, List, Any
+from typing import Dict
 import subprocess
 
-def run_ragas_check(job_dir: Path) -> Dict:
+def _run_eval_script(script_path: str, job_dir: Path, report_name: str, label: str) -> Dict:
     try:
-        result = subprocess.run(
-            [sys.executable, 'app/packages/eval/ragas_scorer.py', str(job_dir)],
+        proc = subprocess.run(
+            [sys.executable, script_path, str(job_dir)],
             capture_output=True, text=True, timeout=30
         )
-        report_path = job_dir / 'ragas_scores.json'
+        report_path = job_dir / report_name
         if report_path.exists():
             with open(report_path, 'r', encoding='utf-8') as f:
                 return json.load(f)
+        if proc.returncode != 0 and proc.stderr:
+            print(f'Warning: {label} check exited {proc.returncode}: {proc.stderr.strip()}')
     except Exception as e:
-        print(f'Warning: RAGAS check failed: {e}')
+        print(f'Warning: {label} check failed: {e}')
     return {'passed': False, 'error': 'Check failed'}
+
+
+def run_ragas_check(job_dir: Path) -> Dict:
+    return _run_eval_script('app/packages/eval/ragas_scorer.py', job_dir, 'ragas_scores.json', 'RAGAS')
+
 
 def run_wer_check(job_dir: Path) -> Dict:
-    try:
-        result = subprocess.run(
-            [sys.executable, 'app/packages/eval/wer_calculator.py', str(job_dir)],
-            capture_output=True, text=True, timeout=30
-        )
-        report_path = job_dir / 'wer_report.json'
-        if report_path.exists():
-            with open(report_path, 'r', encoding='utf-8') as f:
-                return json.load(f)
-    except Exception as e:
-        print(f'Warning: WER check failed: {e}')
-    return {'passed': False, 'error': 'Check failed'}
+    return _run_eval_script('app/packages/eval/wer_calculator.py', job_dir, 'wer_report.json', 'WER')
+
 
 def run_lufs_check(job_dir: Path) -> Dict:
-    try:
-        result = subprocess.run(
-            [sys.executable, 'app/packages/eval/lufs_checker.py', str(job_dir)],
-            capture_output=True, text=True, timeout=30
-        )
-        report_path = job_dir / 'lufs_report.json'
-        if report_path.exists():
-            with open(report_path, 'r', encoding='utf-8') as f:
-                return json.load(f)
-    except Exception as e:
-        print(f'Warning: LUFS check failed: {e}')
-    return {'passed': False, 'error': 'Check failed'}
+    return _run_eval_script('app/packages/eval/lufs_checker.py', job_dir, 'lufs_report.json', 'LUFS')
 
 def load_continuity_report(job_dir: Path) -> Dict:
     report_path = job_dir / 'continuity_report.json'

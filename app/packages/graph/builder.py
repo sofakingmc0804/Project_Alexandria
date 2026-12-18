@@ -173,7 +173,7 @@ def build_segment_graph(job_dir: str) -> Dict[str, Any]:
         print(f"Computing similarity matrix for {len(segments)} segments...")
         similarity_matrix = compute_similarity_matrix(embeddings)
         
-        print(f"Building graph...")
+        print("Building graph...")
         graph = build_graph(
             segments,
             similarity_matrix,
@@ -190,7 +190,7 @@ def build_segment_graph(job_dir: str) -> Dict[str, Any]:
         print(f" Duplicates found: {output['num_duplicates']}")
         
         if output['num_duplicates'] > 0:
-            print(f"  Duplicate pairs:")
+            print("  Duplicate pairs:")
             for dup in output['duplicates'][:5]:  # Show first 5
                 print(f"    - Segments {dup['segment1_index']}  {dup['segment2_index']}: {dup['similarity']:.3f}")
     

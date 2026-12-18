@@ -4,11 +4,9 @@ Unit tests for packages/rag_audit/auditor.py
 Tests groundedness verification and audit report generation.
 """
 
-import json
 import pytest
 import yaml
 import numpy as np
-from pathlib import Path
 from unittest.mock import Mock, patch
 from app.packages.rag_audit import auditor
 

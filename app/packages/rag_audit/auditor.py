@@ -10,7 +10,7 @@ import numpy as np
 import yaml
 import re
 from pathlib import Path
-from typing import List, Dict, Any, Tuple, Optional
+from typing import List, Dict, Any, Tuple
 
 
 def load_config(config_path: str = 'configs/retrieval.yaml') -> Dict[str, Any]:
@@ -124,7 +124,6 @@ def retrieve_sources(
     # Search index
     if index is not None:
         # Use FAISS
-        import faiss
         query_vec = query_embedding.reshape(1, -1).astype(np.float32)
         scores, indices = index.search(query_vec, top_k)
         scores = scores[0]
@@ -316,7 +315,7 @@ def audit_script(
         'chunks_indexed': metadata.get('num_chunks', 0)
     }
     
-    print(f"\n✓ Audit complete!")
+    print("\n✓ Audit complete!")
     print(f"  Average groundedness: {avg_groundedness:.3f}")
     print(f"  Grounded sentences: {grounded_sentences}/{len(sentence_audits)} ({report['grounded_percentage']:.1f}%)")
     print(f"  Passed: {report['passed']}")

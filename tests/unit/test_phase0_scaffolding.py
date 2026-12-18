@@ -237,3 +237,19 @@ def test_requirements_contain_minimum_packages():
 
     missing = sorted(expected - packages)
     assert not missing, f"requirements.txt missing packages: {missing}"
+
+
+def test_python_sources_are_valid_utf8():
+    """All Python files under app, scripts, and tests decode cleanly as UTF-8."""
+
+    bad_files: list[str] = []
+    for root_name in ("app", "scripts", "tests"):
+        for py_file in (REPO_ROOT / root_name).rglob("*.py"):
+            if "__pycache__" in py_file.parts:
+                continue
+            try:
+                py_file.read_bytes().decode("utf-8")
+            except UnicodeDecodeError:
+                bad_files.append(str(py_file.relative_to(REPO_ROOT)))
+    assert not bad_files, f"Non-UTF-8 Python files: {bad_files}"
+

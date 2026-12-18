@@ -195,7 +195,7 @@ def main():
             print(f"\nDescription: {details['description']}")
             print(f"\nDone when: {details['done_criteria']}")
         print(f"\n{'='*60}")
-        print(f"You may now work on this task.")
+        print("You may now work on this task.")
         print(f"When complete, run: python scripts/agent_task.py {task_id} complete")
         print(f"{'='*60}\n")
 
@@ -206,8 +206,8 @@ def main():
 
         print(f"\nValidating outputs for {task_id}...")
         if not validate_task_outputs(task_id):
-            print(f"\n✗ VALIDATION FAILED: Required outputs not found")
-            print(f"Fix issues before marking complete.")
+            print("\n✗ VALIDATION FAILED: Required outputs not found")
+            print("Fix issues before marking complete.")
             sys.exit(1)
 
         if not mark_task_complete(task_id):

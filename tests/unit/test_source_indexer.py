@@ -9,7 +9,7 @@ import pytest
 import yaml
 import numpy as np
 from pathlib import Path
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 from app.packages.rag_audit import source_indexer
 
 
@@ -328,7 +328,7 @@ class TestIndexSources:
         with open(config_path, 'w') as f:
             yaml.dump(config, f)
         
-        result = source_indexer.index_sources(
+        source_indexer.index_sources(
             sources_dir=str(sources_dir),
             config_path=str(config_path),
             job_dir=str(job_dir)

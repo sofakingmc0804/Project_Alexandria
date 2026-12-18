@@ -9,7 +9,7 @@ import json
 import sys
 from datetime import timedelta
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 # Try to import faster-whisper, gracefully degrade if not available
 try:
@@ -133,7 +133,7 @@ def process_job(job_dir: Path, model_name: str = "large-v3") -> bool:
     
     # Get normalized audio path
     if 'normalized_audio' not in manifest:
-        print(f" No normalized audio in manifest. Run normalizer first.", file=sys.stderr)
+        print(" No normalized audio in manifest. Run normalizer first.", file=sys.stderr)
         return False
     
     audio_path = Path(manifest['normalized_audio']['path'])

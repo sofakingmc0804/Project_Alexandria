@@ -3,9 +3,7 @@
 
 from __future__ import annotations
 
-import os
 import platform
-import sys
 from pathlib import Path
 
 
@@ -47,7 +45,6 @@ function python {
 
 def main() -> None:
     """Main entry point."""
-    repo_root = Path(__file__).resolve().parents[2]
     install_powershell_alias()
 
 

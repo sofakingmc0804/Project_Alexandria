@@ -7,7 +7,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
-from typing import Dict, List, Any
+from typing import List
 
 def load_script(job_dir: Path) -> str:
     """Load script to understand speaker assignments"""

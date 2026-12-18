@@ -6,7 +6,6 @@ Tests segment selection per chapter with duplicate avoidance.
 
 import json
 import pytest
-from pathlib import Path
 from app.packages.planner import selector
 
 

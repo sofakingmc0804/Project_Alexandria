@@ -112,7 +112,7 @@ def check_lufs_compliance(job_dir: str) -> Dict:
     print(f"  Integrated LUFS: {measurements['integrated_lufs']} (target: {target_lufs} ±{lufs_tolerance})")
     print(f"  Loudness Range: {measurements['loudness_range']} LU")
     print(f"  True Peak: {measurements['true_peak_dbtp']} dBTP (max: {max_true_peak})")
-    print(f"\nCompliance:")
+    print("\nCompliance:")
     print(f"  LUFS: {'PASS' if lufs_compliant else 'FAIL'}")
     print(f"  Peak: {'PASS' if peak_compliant else 'FAIL'}")
     print(f"\nOverall: {'PASSED' if passed else 'FAILED'}")

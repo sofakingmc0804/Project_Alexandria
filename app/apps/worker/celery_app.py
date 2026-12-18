@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import asyncio
+import inspect
 import os
 from importlib import import_module
 from typing import Any, Callable
@@ -71,7 +71,8 @@ REGISTERED_TASKS: dict[str, str] = {}
 def _resolve_call(target_spec: TaskSpec) -> Callable[..., Any]:
     module = import_module(target_spec.module)
     target = getattr(module, target_spec.callable)
-    if asyncio.iscoroutinefunction(target):
+    if inspect.iscoroutinefunction(target):
+        import asyncio
 
         def runner(**kwargs: Any) -> Any:
             return asyncio.run(target(**kwargs))

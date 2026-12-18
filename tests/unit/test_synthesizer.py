@@ -1,9 +1,7 @@
 """Unit tests for the mock synthesizer module."""
 
-from pathlib import Path
 
 import numpy as np
-import pytest
 
 from app.packages.tts import synthesizer
 

@@ -44,14 +44,14 @@ def smoke_test():
         if not Path(config).exists():
             print(f" Required config missing: {config}")
             return False
-    print(f" All required configs present")
+    print(" All required configs present")
     
     # Check validation script exists
     validator = Path("scripts/validate/validate_manifest.py")
     if not validator.exists():
         print(f" Manifest validator missing: {validator}")
         return False
-    print(f" Manifest validator ready")
+    print(" Manifest validator ready")
     
     # TODO: When ASR/TTS packages exist, actually run pipeline here
     # For now, this validates the foundation is in place

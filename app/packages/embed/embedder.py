@@ -1,7 +1,6 @@
 ﻿"""Embed segments using sentence-transformers without mock fallbacks."""
 
 import json
-import numpy as np
 from pathlib import Path
 from typing import List, Dict, Any
 

@@ -6,7 +6,6 @@ __pycache__/
 .Python
 build/
 develop-eggs/
-dist/
 downloads/
 eggs/
 .eggs/
@@ -86,7 +85,11 @@ ROADMAP.md
 /sources/*
 !/sources/README.md
 /dist/*
+!/dist/.gitkeep
 !/dist/README.md
+!/dist/export/
+!/dist/export/.gitkeep
+.pytest_cache/
 .metadata/catalogs/*
 .metadata/indexes/*
 .metadata/duplicates/*

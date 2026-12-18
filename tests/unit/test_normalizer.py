@@ -7,9 +7,8 @@ Mocks subprocess calls to avoid ffmpeg dependency.
 
 import json
 import pytest
-import subprocess
 from pathlib import Path
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import Mock, patch
 
 from app.packages.ingest import normalizer
 

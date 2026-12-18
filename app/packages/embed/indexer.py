@@ -8,7 +8,7 @@ Falls back to simple numpy-based search if FAISS unavailable.
 import json
 import numpy as np
 from pathlib import Path
-from typing import List, Dict, Any, Tuple
+from typing import Dict, Any, Tuple
 
 
 def load_faiss():

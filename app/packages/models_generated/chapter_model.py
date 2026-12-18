@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Chapter(BaseModel):
@@ -19,13 +19,14 @@ class Chapter(BaseModel):
 
         return self.end_ms - self.start_ms
 
-    class Config:
-        frozen = True
-        json_schema_extra = {
+    model_config = ConfigDict(
+        frozen=True,
+        json_schema_extra={
             "example": {
                 "id": "chapter_01",
                 "title": "Introduction",
                 "start_ms": 0,
                 "end_ms": 300000,
             }
-        }
+        },
+    )

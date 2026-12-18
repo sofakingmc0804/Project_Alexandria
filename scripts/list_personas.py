@@ -20,8 +20,6 @@ def list_personas():
     print()
 
     for pid, data in personas.items():
-        name = data.get('name', 'N/A')
-        desc = data.get('description', '')
         traits = data.get('tone_traits', [])
         trait_str = ', '.join(traits[:3])
         wpm = data.get('pacing', {}).get('target_wpm', '?')

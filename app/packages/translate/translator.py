@@ -14,7 +14,6 @@ import re
 from pathlib import Path
 from typing import Any, Mapping
 
-import yaml
 
 
 # NLLB-200 language code mapping (subset of most common languages)

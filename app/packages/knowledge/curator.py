@@ -8,7 +8,6 @@ import hashlib
 import shutil
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
 
 try:
     from langdetect import detect

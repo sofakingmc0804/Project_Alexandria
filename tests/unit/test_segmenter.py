@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import List
 
 import numpy as np
-import pytest
 
 from app.packages.segment import segmenter
 from app.packages.segment.vad import VadWindow

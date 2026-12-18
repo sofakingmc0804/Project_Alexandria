@@ -1,6 +1,5 @@
 """Unit tests for the notes generator module."""
 
-from pathlib import Path
 
 from app.packages.exporters import notes_generator
 

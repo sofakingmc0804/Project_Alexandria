@@ -10,7 +10,6 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Optional
 
 # Check if we should use WSL for audio processing (Windows)
 USE_WSL = os.environ.get('USE_WSL_AUDIO', 'true').lower() == 'true' and sys.platform == 'win32'
@@ -76,13 +75,13 @@ def normalize_audio(input_path: Path, output_path: Path, sample_rate: int = 1600
         size = output_path.stat().st_size
         print(f" Normalized: {input_path.name}  {output_path.name}")
         print(f"  Sample rate: {sample_rate} Hz")
-        print(f"  Channels: mono")
+        print("  Channels: mono")
         print(f"  Output size: {size / (1024**2):.2f} MB")
         
         return True
         
     except FileNotFoundError:
-        print(f" ffmpeg not found. Install ffmpeg or enable WSL.", file=sys.stderr)
+        print(" ffmpeg not found. Install ffmpeg or enable WSL.", file=sys.stderr)
         return False
     except Exception as e:
         print(f" Error: {e}", file=sys.stderr)

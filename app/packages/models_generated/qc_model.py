@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class QCMetric(BaseModel):
@@ -46,9 +46,9 @@ class QCReport(BaseModel):
     issues: List[QCIssue] = Field(default_factory=list)
     recommendations: List[str] = Field(default_factory=list)
 
-    class Config:
-        frozen = True
-        json_schema_extra = {
+    model_config = ConfigDict(
+        frozen=True,
+        json_schema_extra={
             "example": {
                 "job_id": "job_20251016_001",
                 "timestamp": "2025-10-16T09:30:00Z",
@@ -67,4 +67,5 @@ class QCReport(BaseModel):
                     "Verify LUFS normalization on promo clips",
                 ],
             }
-        }
+        },
+    )

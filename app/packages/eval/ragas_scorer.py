@@ -6,7 +6,7 @@ This is a mock implementation that simulates RAGAS scoring for MVP purposes
 import json
 import sys
 from pathlib import Path
-from typing import Dict, List, Any
+from typing import Dict, Any
 
 def load_audit_report(job_dir: Path) -> Dict[str, Any]:
     """Load RAG audit report from job directory"""

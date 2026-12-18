@@ -410,7 +410,7 @@ def index_sources(
             json.dump(metadata, f, indent=2)
         print(f"\n✓ Saved index metadata to: {metadata_file}")
     
-    print(f"\n✓ Source indexing complete!")
+    print("\n✓ Source indexing complete!")
     print(f"  Database: {db_type}")
     print(f"  Sources: {metadata.get('num_sources', 0)}")
     print(f"  Chunks: {metadata.get('num_chunks', 0)}")

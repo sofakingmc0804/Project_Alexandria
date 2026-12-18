@@ -53,7 +53,7 @@ def build_pack(topic: str, lang: str) -> int:
         total_size += file_size
     
     if not selected:
-        print(f" No sources fit within constraints")
+        print(" No sources fit within constraints")
         return 1
     
     # Build pack manifest

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import json
 import re
 from pathlib import Path
 from datetime import datetime
@@ -29,7 +28,7 @@ def main():
     pending = [t for t in tasks if not t["complete"]]
 
     print(f"\n{'='*70}")
-    print(f"PROJECT ALEXANDRIA - STATUS REPORT")
+    print("PROJECT ALEXANDRIA - STATUS REPORT")
     print(f"Generated: {datetime.now().isoformat()}")
     print(f"{'='*70}\n")
 

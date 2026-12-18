@@ -1,5 +1,5 @@
 """RSS Generator - Creates podcast RSS feed from episodes"""
-import json, sys
+import sys
 from pathlib import Path
 from datetime import datetime
 import xml.etree.ElementTree as ET

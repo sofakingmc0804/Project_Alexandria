@@ -7,8 +7,7 @@ Tests embedding generation with sentence-transformers.
 import json
 import pytest
 import numpy as np
-from pathlib import Path
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch, MagicMock
 
 from app.packages.embed import embedder
 

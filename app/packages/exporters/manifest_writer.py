@@ -1,5 +1,6 @@
 """Manifest Writer - Creates export manifest listing all deliverables"""
-import json, sys
+import json
+import sys
 from pathlib import Path
 
 def create_manifest(job_dir: str):

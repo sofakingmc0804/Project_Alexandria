@@ -3,6 +3,7 @@ Audio Exporter - Converts WAV to MP3/Opus, adds ID3 chapters (mock)
 """
 
 from pathlib import Path
+import json
 import sys
 import shutil
 
@@ -21,7 +22,7 @@ def export_audio(input_wav, export_dir):
 	]
 	chapters_path = Path(export_dir) / 'chapters.json'
 	with open(chapters_path, 'w', encoding='utf-8') as f:
-		import json; json.dump(chapters, f, indent=2)
+		json.dump(chapters, f, indent=2)
 	print(f"Mock chapters saved to {chapters_path}")
 
 if __name__ == '__main__':

@@ -11,7 +11,7 @@ from pathlib import Path
 
 # Try to import langdetect
 try:
-    from langdetect import detect, detect_langs
+    from langdetect import detect_langs
     LANGDETECT_AVAILABLE = True
 except ImportError:
     LANGDETECT_AVAILABLE = False
@@ -61,7 +61,7 @@ def process_job(job_dir: Path) -> bool:
     
     # Get transcript path
     if 'transcript' not in manifest:
-        print(f" No transcript in manifest. Run transcriber first.", file=sys.stderr)
+        print(" No transcript in manifest. Run transcriber first.", file=sys.stderr)
         return False
     
     transcript_path = Path(manifest['transcript']['json_path'])
@@ -78,7 +78,7 @@ def process_job(job_dir: Path) -> bool:
     text = ' '.join(seg['text'] for seg in transcript_data.get('segments', []))
     
     if not text.strip():
-        print(f" Empty transcript", file=sys.stderr)
+        print(" Empty transcript", file=sys.stderr)
         return False
     
     # Detect language

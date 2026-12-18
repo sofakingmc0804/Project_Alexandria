@@ -6,7 +6,7 @@ import importlib
 import inspect
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Sequence
 
 
 @dataclass(frozen=True)
@@ -87,7 +87,6 @@ def generate_stub_files(output_dir: Path, package_roots: Sequence[str]) -> list[
 
     output_dir.mkdir(parents=True, exist_ok=True)
     generated: list[Path] = []
-    root_path = Path("app")
     for module_name in _resolve_modules(package_roots):
         try:
             importlib.import_module(module_name)

@@ -11,7 +11,6 @@ Rules enforced:
 
 from __future__ import annotations
 
-import difflib
 import hashlib
 import json
 import os
@@ -180,11 +179,8 @@ def get_worktree_status() -> Tuple[Set[str], Set[str]]:
 
 def _parse_diff_for_additions(diff_text: str) -> List[str]:
     additions: List[str] = []
-    record = False
     for line in diff_text.splitlines():
         if line.startswith("@@"):
-            if PROGRESS_START_MARKER in diff_text and PROGRESS_END_MARKER in diff_text:
-                record = True
             continue
         if not line.startswith("+") or line.startswith("+++"):
             continue

@@ -7,7 +7,6 @@ Tests graph construction from embedded segments.
 import json
 import pytest
 import numpy as np
-from pathlib import Path
 
 from app.packages.graph import builder
 

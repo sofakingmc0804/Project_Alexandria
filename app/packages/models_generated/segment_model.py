@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
 
 class Segment(BaseModel):
@@ -53,9 +53,9 @@ class Segment(BaseModel):
 
         return self.duration_ms() / 1000
 
-    class Config:
-        frozen = True
-        json_schema_extra = {
+    model_config = ConfigDict(
+        frozen=True,
+        json_schema_extra={
             "example": {
                 "id": "seg_001",
                 "start_ms": 0,
@@ -66,4 +66,5 @@ class Segment(BaseModel):
                 "speaker_id": "host_a",
                 "confidence": 0.97,
             }
-        }
+        },
+    )

@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-import json, yaml
+import json
+import yaml
 from pathlib import Path
-from typing import List, Dict, Any
 
 def load_outline(jdir):
-    with open(Path(jdir)/'outline.yaml') as f: return yaml.safe_load(f)
+    with open(Path(jdir)/'outline.yaml', encoding='utf-8') as f:
+        return yaml.safe_load(f)
 
 def load_segments(jdir):
-    with open(Path(jdir)/'segments.json') as f: return json.load(f).get('segments',[])
+    with open(Path(jdir)/'segments.json', encoding='utf-8') as f:
+        return json.load(f).get('segments',[])
 
 def load_graph(jdir):
-    with open(Path(jdir)/'graph.json') as f: return json.load(f)
+    with open(Path(jdir)/'graph.json', encoding='utf-8') as f:
+        return json.load(f)
 
 def select_segments(jdir):
     jpath = Path(jdir)
@@ -35,7 +38,8 @@ def select_segments(jdir):
         selection.append(ch_sel)
     
     result = {'job_id':jpath.name,'selection':selection,'num_selected':len(used),'num_duplicates_skipped':len(duplicates)}
-    with open(jpath/'selection.json','w') as f: json.dump(result,f,indent=2)
+    with open(jpath/'selection.json','w', encoding='utf-8') as f:
+        json.dump(result,f,indent=2)
     print(f' Selected {len(used)} segments across {len(selection)} chapters')
     return result
 
