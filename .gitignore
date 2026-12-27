@@ -93,3 +93,7 @@ ROADMAP.md
 .metadata/catalogs/*
 .metadata/indexes/*
 .metadata/duplicates/*
+
+.hypothesis/
+.claude/
+

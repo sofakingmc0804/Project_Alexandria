@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from jsonschema import validate, ValidationError
 
-SCHEMA_PATH = Path(__file__).parent.parent / "configs" / "manifest.schema.json"
+SCHEMA_PATH = Path(__file__).resolve().parents[2] / "configs" / "manifest.schema.json"
 
 # PRD 3 Quality Thresholds
 GROUNDEDNESS_MIN = 0.8
@@ -26,14 +26,14 @@ def validate_manifest(manifest_path: Path) -> tuple[bool, list[str]]:
     
     # Load manifest
     try:
-        with open(manifest_path) as f:
+        with open(manifest_path, encoding="utf-8-sig") as f:
             manifest = json.load(f)
     except Exception as e:
         return False, [f"Failed to load manifest: {e}"]
     
     # Schema validation
     try:
-        with open(SCHEMA_PATH) as f:
+        with open(SCHEMA_PATH, encoding="utf-8-sig") as f:
             schema = json.load(f)
         validate(instance=manifest, schema=schema)
     except ValidationError as e:
