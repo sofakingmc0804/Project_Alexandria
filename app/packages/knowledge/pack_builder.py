@@ -4,6 +4,7 @@ Filters by TOPIC+LANG, selects 12 items 100MB, writes YAML
 """
 import argparse
 import csv
+from datetime import datetime
 from pathlib import Path
 import yaml
 
@@ -20,14 +21,16 @@ def build_pack(topic: str, lang: str) -> int:
         print(" Catalog not found")
         return 1
     
-    with open(CATALOG_PATH, "r", encoding="utf-8") as f:
+    with open(CATALOG_PATH, "r", newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         rows = list(reader)
     
     # Filter by topic and language
     candidates = [
         row for row in rows
-        if row["topic"] == topic and row["language"] == lang and row["is_duplicate"] == "false"
+        if row.get("topic") == topic
+        and row.get("language") == lang
+        and row.get("is_duplicate", "false").strip().lower() in ("false", "")
     ]
     
     if not candidates:
@@ -35,7 +38,7 @@ def build_pack(topic: str, lang: str) -> int:
         return 1
     
     # Sort by quality score (descending)
-    candidates.sort(key=lambda r: int(r.get("quality_score") or 0), reverse=True)
+    candidates.sort(key=lambda r: int(float(r.get("quality_score") or 0)), reverse=True)
     
     # Select top items within constraints
     selected = []
@@ -45,7 +48,7 @@ def build_pack(topic: str, lang: str) -> int:
         if len(selected) >= MAX_ITEMS:
             break
         
-        file_size = int(row["file_size_bytes"])
+        file_size = int(row.get("file_size_bytes") or 0)
         if total_size + file_size > MAX_SIZE_MB * 1024 * 1024:
             continue
         
@@ -61,12 +64,12 @@ def build_pack(topic: str, lang: str) -> int:
         "name": f"{topic}_{lang}_pack",
         "topic": topic,
         "language": lang,
-        "created": Path().cwd().name,  # Placeholder
+        "created": datetime.now().isoformat(),
         "sources": [
             {
                 "file_path": row["file_path"],
                 "sha256": row["sha256"],
-                "quality_score": int(row.get("quality_score") or 0)
+                "quality_score": int(float(row.get("quality_score") or 0))
             }
             for row in selected
         ],

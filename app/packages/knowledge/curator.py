@@ -14,7 +14,7 @@ try:
     LANGDETECT_AVAILABLE = True
 except ImportError:
     LANGDETECT_AVAILABLE = False
-    print("⚠ langdetect not installed, defaulting to 'en' for all files")
+    print("langdetect not installed, defaulting to 'en' for all files")
 
 CATALOG_PATH = Path("knowledge/catalog/source_catalog.csv")
 SOURCES_RAW_PATH = Path("knowledge/sources_raw")
@@ -53,7 +53,8 @@ def add_to_catalog(
     status: str = "raw"
 ) -> None:
     """Append entry to catalog CSV."""
-    # Check if catalog needs header
+    # Ensure catalog directory exists and check if catalog needs header
+    CATALOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     needs_header = not CATALOG_PATH.exists() or CATALOG_PATH.stat().st_size == 0
     
     with open(CATALOG_PATH, "a", newline="", encoding="utf-8") as f:
@@ -88,7 +89,7 @@ def curate_file(source_path: Path, topic: str) -> bool:
     Curate a single source file.
     Returns True if successful.
     """
-    if not source_path.exists():
+    if not source_path.is_file():
         print(f" File not found: {source_path}")
         return False
     

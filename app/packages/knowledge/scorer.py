@@ -55,13 +55,17 @@ def score_all():
         print(" Catalog not found")
         return 1
     
-    with open(CATALOG_PATH, "r", encoding="utf-8") as f:
+    with open(CATALOG_PATH, "r", newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames
         rows = list(reader)
     
     scored_count = 0
     for row in rows:
-        file_path = Path(row["file_path"])
+        file_path_str = row.get("file_path", "")
+        if not file_path_str:
+            continue
+        file_path = Path(file_path_str)
         clean_path = SOURCES_CLEAN_PATH / f"{file_path.stem}.txt"
         
         if clean_path.exists():
@@ -71,10 +75,11 @@ def score_all():
             print(f" Scored: {file_path.name}  {score}/100")
     
     # Write updated catalog
-    with open(CATALOG_PATH, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
-        writer.writeheader()
-        writer.writerows(rows)
+    if scored_count > 0 and fieldnames:
+        with open(CATALOG_PATH, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(rows)
     
     print(f"\n Scored {scored_count} documents")
     return 0
