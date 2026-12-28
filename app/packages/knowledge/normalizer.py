@@ -4,6 +4,7 @@ Uses GROBID for PDFs, Unstructured for docs, outputs to sources_clean/
 """
 import argparse
 import csv
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
@@ -84,18 +85,27 @@ def normalize_all():
         print(" Catalog not found")
         return 1
     
-    with open(CATALOG_PATH, "r", encoding="utf-8") as f:
+    with open(CATALOG_PATH, "r", newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
+        fieldnames = reader.fieldnames
         rows = list(reader)
     
     normalized_count = 0
     for row in rows:
-        if row["status"] == "raw":
+        if row.get("status") == "raw":
             raw_path = Path(row["file_path"])
             clean_path = normalize_file(raw_path)
             if clean_path:
                 normalized_count += 1
-                # TODO: Update catalog status to 'cleaned'
+                row["status"] = "cleaned"
+                if fieldnames and "last_processed" in fieldnames:
+                    row["last_processed"] = datetime.now().isoformat()
+    
+    if normalized_count > 0 and fieldnames:
+        with open(CATALOG_PATH, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(rows)
     
     print(f"\n Normalized {normalized_count} files")
     return 0
