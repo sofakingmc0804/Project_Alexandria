@@ -51,7 +51,9 @@ def _classify_file_type(rel_path: Path) -> str:
     name_lower = rel_path.name.lower()
     stem_lower = rel_path.stem.lower()
 
-    if "stems" in parts_lower or name_lower.startswith("speaker_") or "stem" in stem_lower:
+    if (
+        "stems" in parts_lower or name_lower.startswith("speaker_") or "stem" in stem_lower
+    ) and name_lower != "stem_manifest.json":
         return "stem"
     if "mixes" in parts_lower or "mix" in stem_lower:
         return "mix"
