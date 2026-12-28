@@ -85,11 +85,14 @@ def select_promo_segments(segments: List[Dict[str, Any]], count: int = 3) -> Lis
             selected_positions.append(pos)
 
     # If we couldn't get enough, just take top N
-    while len(selected) < min(count, len(segments)):
+    if len(selected) < min(count, len(segments)):
+        selected_pos_set = set(selected_positions)
         for score, pos, seg in scored:
-            if seg not in selected:
-                selected.append(seg)
+            if len(selected) >= count:
                 break
+            if pos not in selected_pos_set:
+                selected.append(seg)
+                selected_pos_set.add(pos)
 
     return selected
 
