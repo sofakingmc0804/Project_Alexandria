@@ -33,9 +33,11 @@ def mock_groundedness_score(audit_report: Dict[str, Any], script: str) -> float:
         # No audit data, assume reasonable groundedness
         return 0.75
     
-    # Use existing groundedness score from audit if available
+    # Use existing groundedness score from audit or auditor.py's avg_groundedness
     if 'groundedness_score' in audit_report:
-        return audit_report['groundedness_score']
+        return float(audit_report['groundedness_score'])
+    if 'avg_groundedness' in audit_report:
+        return float(audit_report['avg_groundedness'])
     
     # Fallback: analyze script length vs sources
     script_length = len(script.split())
@@ -54,20 +56,18 @@ def mock_context_precision(audit_report: Dict[str, Any]) -> float:
     if not audit_report:
         return 0.65
     
-    # Check if we have retrieval data
+    # Check if we have retrieval data (legacy 'retrievals' or auditor.py 'sentence_audits')
     retrievals = audit_report.get('retrievals', [])
-    if not retrievals:
-        return 0.65
-    
-    # Mock precision based on number of retrievals
-    # Real RAGAS measures if top-k contexts are actually used
-    relevant_count = sum(1 for r in retrievals if r.get('score', 0) > 0.5)
-    total_count = len(retrievals)
-    
-    if total_count == 0:
-        return 0.65
-    
-    return min(0.95, relevant_count / total_count)
+    if retrievals:
+        relevant_count = sum(1 for r in retrievals if r.get('score', 0) > 0.5)
+        return min(0.95, relevant_count / len(retrievals))
+
+    sentence_audits = audit_report.get('sentence_audits', [])
+    if sentence_audits:
+        relevant_count = sum(1 for a in sentence_audits if a.get('top_relevance', 0) > 0.5)
+        return min(0.95, relevant_count / len(sentence_audits))
+
+    return 0.65
 
 def mock_context_recall(audit_report: Dict[str, Any]) -> float:
     """
@@ -77,9 +77,12 @@ def mock_context_recall(audit_report: Dict[str, Any]) -> float:
     if not audit_report:
         return 0.70
     
-    # Check coverage of script sentences
+    # Check coverage of script sentences (legacy 'verified_sentences' or auditor.py 'grounded_sentences')
     total_sentences = audit_report.get('total_sentences', 0)
-    verified_sentences = audit_report.get('verified_sentences', 0)
+    if 'verified_sentences' in audit_report:
+        verified_sentences = audit_report['verified_sentences']
+    else:
+        verified_sentences = audit_report.get('grounded_sentences', 0)
     
     if total_sentences == 0:
         return 0.70

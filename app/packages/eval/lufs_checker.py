@@ -3,6 +3,7 @@ LUFS Checker - Validates audio loudness levels
 Checks integrated LUFS and true peak levels against broadcast standards
 """
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -11,10 +12,11 @@ import random
 
 def find_mix_file(job_dir: Path) -> Optional[Path]:
     """Find the mixed audio file in job directory or dist/export"""
-    # Check tmp directory
-    mix_path = job_dir / 'output_mix.wav'
-    if mix_path.exists():
-        return mix_path
+    # Check job directory
+    for candidate in ('output_mix.wav', 'mix.wav'):
+        mix_path = job_dir / candidate
+        if mix_path.exists():
+            return mix_path
     
     # Check dist/export
     export_dir = job_dir.parent.parent / 'dist' / 'export' / job_dir.name
@@ -33,13 +35,14 @@ def mock_lufs_measurement(audio_file: Path) -> Dict[str, float]:
     
     Returns integrated LUFS, loudness range, and true peak
     """
-    random.seed(hash(str(audio_file)) % (2**32))  # Deterministic per file
+    seed = int.from_bytes(hashlib.sha256(str(audio_file).encode('utf-8')).digest()[:4], 'big')
+    rng = random.Random(seed)  # Deterministic across processes per file path
     
     # Simulate measurements around target -16 LUFS
     # With some variance to test pass/fail logic
-    integrated_lufs = -16.0 + random.uniform(-0.8, 0.8)
-    loudness_range = random.uniform(6.0, 12.0)
-    true_peak = random.uniform(-1.5, -0.8)
+    integrated_lufs = -16.0 + rng.uniform(-0.8, 0.8)
+    loudness_range = rng.uniform(6.0, 12.0)
+    true_peak = rng.uniform(-1.5, -0.8)
     
     return {
         'integrated_lufs': round(integrated_lufs, 2),
