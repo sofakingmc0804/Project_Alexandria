@@ -175,3 +175,37 @@ def test_stem_packager_cli_accepts_job_flag(tmp_path: Path) -> None:
     assert manifest["stem_count"] == 2
     assert (export_dir / "speaker_a_001.wav").is_file()
     assert (export_dir / "speaker_b_001.wav").is_file()
+
+
+def test_package_stems_resolves_dot_and_parent_traversal_job_dirs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    nested_dir = tmp_path / "episode_42" / "nested"
+    nested_dir.mkdir(parents=True)
+    job_dir = tmp_path / "episode_42"
+    (job_dir / "script.md").write_text("**Alex:** Hi\n", encoding="utf-8")
+    _write_wav(job_dir / "stems" / "host_a_001.wav")
+
+    monkeypatch.chdir(job_dir)
+    manifest_dot = stem_packager.package_stems(".")
+    assert manifest_dot["job_id"] == "episode_42"
+    assert (job_dir / "dist" / "export" / "episode_42" / "stems" / "stem_manifest.json").is_file()
+    assert (job_dir / "dist" / "export" / "episode_42" / "stems" / "speaker_a_001.wav").is_file()
+    assert not (job_dir / "dist" / "export" / "stems" / "stem_manifest.json").exists()
+
+    monkeypatch.chdir(tmp_path)
+    manifest_parent = stem_packager.package_stems("episode_42/nested/..")
+    assert manifest_parent["job_id"] == "episode_42"
+    assert (tmp_path / "dist" / "export" / "episode_42" / "stems" / "stem_manifest.json").is_file()
+    assert not (tmp_path / "dist" / "stems" / "stem_manifest.json").exists()
+
+
+def test_package_stems_rejects_filesystem_root_job_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(ValueError, match="job_id"):
+        stem_packager.package_stems(tmp_path.anchor)
+
+    assert not (tmp_path / "dist" / "export" / "stems" / "stem_manifest.json").exists()

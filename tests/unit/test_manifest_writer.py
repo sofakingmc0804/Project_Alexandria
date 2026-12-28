@@ -141,3 +141,36 @@ def test_manifest_writer_cli_accepts_job_flag(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr
     passed, issues = validate_manifest(export_dir / "export_manifest.json")
     assert passed is True, issues
+
+
+def test_create_manifest_resolves_dot_and_parent_traversal_job_dirs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    nested_dir = tmp_path / "episode_42" / "nested"
+    nested_dir.mkdir(parents=True)
+    job_dir = tmp_path / "episode_42"
+
+    monkeypatch.chdir(job_dir)
+    manifest_dot = manifest_writer.create_manifest(".")
+    assert manifest_dot["job_id"] == "episode_42"
+    assert manifest_dot["metadata"]["title"] == "Episode: episode_42"
+    assert manifest_dot["metadata"]["description"] == "Podcast deliverables for episode_42"
+    assert (job_dir / "dist" / "export" / "episode_42" / "export_manifest.json").is_file()
+    assert not (job_dir / "dist" / "export" / "export_manifest.json").exists()
+
+    monkeypatch.chdir(tmp_path)
+    manifest_parent = manifest_writer.create_manifest("episode_42/nested/..")
+    assert manifest_parent["job_id"] == "episode_42"
+    assert (tmp_path / "dist" / "export" / "episode_42" / "export_manifest.json").is_file()
+    assert not (tmp_path / "dist" / "export_manifest.json").exists()
+
+
+def test_create_manifest_rejects_filesystem_root_job_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(ValueError, match="job_id"):
+        manifest_writer.create_manifest(tmp_path.anchor)
+
+    assert not (tmp_path / "dist" / "export" / "export_manifest.json").exists()

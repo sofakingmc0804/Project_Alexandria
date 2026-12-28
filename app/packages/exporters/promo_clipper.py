@@ -98,10 +98,15 @@ def select_promo_segments(segments: List[Dict[str, Any]], count: int = 3) -> Lis
 
 def extract_promo_clips(job_dir: str, promo_count: int = 3):
     """Extract promo clips from job segments"""
-    job_path = Path(job_dir)
+    job_path = Path(job_dir).resolve()
     if not job_path.exists():
         print(f"Error: Job directory {job_dir} not found")
         sys.exit(1)
+    if not job_path.is_dir():
+        raise NotADirectoryError(f"Job path is not a directory: {job_path}")
+    job_id = job_path.name
+    if not job_id:
+        raise ValueError(f"Cannot derive job_id from job_dir: {job_dir!r}")
 
     segments = load_segments(job_path)
     if not segments:
@@ -143,7 +148,7 @@ def extract_promo_clips(job_dir: str, promo_count: int = 3):
 
     # Save promo manifest
     manifest = {
-        'job_id': job_path.name,
+        'job_id': job_id,
         'promo_count': len(promos),
         'promos': promos
     }
@@ -163,4 +168,8 @@ if __name__ == '__main__':
     job_dir = sys.argv[1]
     promo_count = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 
-    extract_promo_clips(job_dir, promo_count)
+    try:
+        extract_promo_clips(job_dir, promo_count)
+    except (NotADirectoryError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)

@@ -128,16 +128,19 @@ def package_stems(
     Package stems from job directory to export location
     with Clipchamp-compatible naming.
     """
-    job_path = Path(job_dir)
+    job_path = Path(job_dir).resolve()
     if not job_path.exists():
         raise FileNotFoundError(f"Job directory not found: {job_path}")
     if not job_path.is_dir():
         raise NotADirectoryError(f"Job path is not a directory: {job_path}")
+    job_id = job_path.name
+    if not job_id:
+        raise ValueError(f"Cannot derive job_id from job_dir: {job_dir!r}")
 
     if export_dir is not None:
         export_path = Path(export_dir)
     else:
-        export_path = Path("dist/export") / job_path.name / "stems"
+        export_path = Path("dist/export") / job_id / "stems"
 
     export_path.mkdir(parents=True, exist_ok=True)
 
@@ -190,7 +193,7 @@ def package_stems(
         )
 
     manifest: dict[str, Any] = {
-        "job_id": job_path.name,
+        "job_id": job_id,
         "export_directory": str(export_path),
         "stem_count": len(manifest_entries),
         "speakers": {letter: sp for sp, letter in speaker_map.items()},
@@ -227,7 +230,7 @@ if __name__ == "__main__":
     target_export = args.export_dir or args.positional_export_dir
     try:
         package_stems(target_job, target_export, config_path=args.config_path)
-    except (FileNotFoundError, NotADirectoryError) as exc:
+    except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
 

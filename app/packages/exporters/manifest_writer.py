@@ -167,13 +167,16 @@ def create_manifest(
     config_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Build and write export_manifest.json matching configs/manifest.schema.json."""
-    job_path = Path(job_dir)
+    job_path = Path(job_dir).resolve()
     if not job_path.exists():
         raise FileNotFoundError(f"Job directory not found: {job_path}")
     if not job_path.is_dir():
         raise NotADirectoryError(f"Job path is not a directory: {job_path}")
+    job_id = job_path.name
+    if not job_id:
+        raise ValueError(f"Cannot derive job_id from job_dir: {job_dir!r}")
 
-    export_path = Path(export_dir) if export_dir is not None else Path("dist/export") / job_path.name
+    export_path = Path(export_dir) if export_dir is not None else Path("dist/export") / job_id
     export_path.mkdir(parents=True, exist_ok=True)
 
     config = _load_output_config(Path(config_path) if config_path is not None else None)
@@ -198,11 +201,11 @@ def create_manifest(
         )
 
     metadata = {
-        "title": str(outline.get("title") or job_manifest.get("title") or f"Episode: {job_path.name}"),
+        "title": str(outline.get("title") or job_manifest.get("title") or f"Episode: {job_id}"),
         "description": str(
             outline.get("description")
             or job_manifest.get("description")
-            or f"Podcast deliverables for {job_path.name}"
+            or f"Podcast deliverables for {job_id}"
         ),
         "language": str(job_manifest.get("language") or outline.get("language") or "en"),
         "persona": config["persona"],
@@ -211,7 +214,7 @@ def create_manifest(
     }
 
     manifest: dict[str, Any] = {
-        "job_id": job_path.name,
+        "job_id": job_id,
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "files": files,
         "metadata": metadata,
@@ -239,6 +242,6 @@ if __name__ == "__main__":
     target_job = args.job_flag or args.positional_job or "tmp/test_job"
     try:
         create_manifest(target_job, export_dir=args.export_dir, config_path=args.config_path)
-    except (FileNotFoundError, NotADirectoryError) as exc:
+    except (FileNotFoundError, NotADirectoryError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)

@@ -180,3 +180,38 @@ def test_extract_promo_clips_writes_manifest_for_distinct_segments(
     for promo in manifest["promos"]:
         assert (promo_dir / promo["transcript_file"]).read_text(encoding="utf-8") == promo["text"]
         assert (promo_dir / promo["audio_file"]).is_file()
+
+
+def test_extract_promo_clips_resolves_dot_and_parent_traversal_job_dirs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    nested_dir = tmp_path / "episode_42" / "nested"
+    nested_dir.mkdir(parents=True)
+    job_dir = tmp_path / "episode_42"
+    segments = [
+        {
+            "id": "seg_00",
+            "start_ms": 0.0,
+            "end_ms": 45000.0,
+            "text": "Highlight clip discussing distributed systems and fault tolerance.",
+        }
+    ]
+    (job_dir / "segments.json").write_text(
+        json.dumps({"job_id": "episode_42", "segments": segments}),
+        encoding="utf-8",
+    )
+
+    monkeypatch.chdir(job_dir)
+    extract_promo_clips(".", promo_count=1)
+    manifest_dot = json.loads((job_dir / "promos" / "promo_manifest.json").read_text(encoding="utf-8"))
+    assert manifest_dot["job_id"] == "episode_42"
+
+    monkeypatch.chdir(tmp_path)
+    extract_promo_clips("episode_42/nested/..", promo_count=1)
+    manifest_parent = json.loads((job_dir / "promos" / "promo_manifest.json").read_text(encoding="utf-8"))
+    assert manifest_parent["job_id"] == "episode_42"
+
+
+def test_extract_promo_clips_rejects_filesystem_root_job_dir(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="job_id"):
+        extract_promo_clips(tmp_path.anchor, promo_count=1)
