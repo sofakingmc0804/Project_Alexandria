@@ -29,8 +29,8 @@ def normalize_text(text: str) -> List[str]:
     # Remove markdown headers
     text = re.sub(r'^##\s+.*$', '', text, flags=re.MULTILINE)
     
-    # Remove speaker tags like **Speaker A:**
-    text = re.sub(r'\*\*[^:]+:\*\*', '', text)
+    # Remove speaker tags like **Speaker A:** without spanning bold text or lines
+    text = re.sub(r'\*\*[^*:\r\n]+:\*\*', '', text)
     
     # Convert to lowercase
     text = text.lower()
