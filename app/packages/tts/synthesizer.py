@@ -7,8 +7,10 @@ be exercised and verified by tests.
 
 from __future__ import annotations
 
+import hashlib
 import math
 import os
+import re
 import wave
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,6 +24,9 @@ DEFAULT_SAMPLE_RATE = 16_000
 DEFAULT_AMPLITUDE = 16_000
 DEFAULT_EMBED_DIM = 512
 DEFAULT_CACHE_DIR = "tmp/voice_cache"
+
+_BOLD_SPEAKER_INNER_COLON_RE = re.compile(r"^\*\*([^*:]+):\*\*\s*(.*)$")
+_BOLD_SPEAKER_OUTER_COLON_RE = re.compile(r"^\*\*([^*:]+)\*\*:\s*(.*)$")
 
 
 # Language-to-voice mapping for multilingual TTS support
@@ -157,6 +162,7 @@ def synthesize_text(text: str, host: HostConfig, output_path: Path) -> Path:
 
 	cache_voice_embedding(host)  # ensure cache exists even if unused yet
 	samples = list(_generate_samples(text, host))
+	output_path.parent.mkdir(parents=True, exist_ok=True)
 
 	with wave.open(str(output_path), "wb") as wav:
 		wav.setnchannels(1)
@@ -175,7 +181,10 @@ def parse_script_lines(script_path: Path) -> Iterable[tuple[str, str]]:
 			line = raw_line.strip()
 			if not line or line.startswith("#"):
 				continue
-			if ":" in line:
+			bold_match = _BOLD_SPEAKER_INNER_COLON_RE.match(line) or _BOLD_SPEAKER_OUTER_COLON_RE.match(line)
+			if bold_match:
+				yield bold_match.group(1).strip(), bold_match.group(2).strip()
+			elif ":" in line:
 				speaker, text = line.split(":", 1)
 				yield speaker.strip(), text.strip()
 			else:
@@ -227,9 +236,10 @@ def synthesize_script(script_path: Path, output_dir: Path, config_path: str = "c
 	output_dir.mkdir(parents=True, exist_ok=True)
 	generated: list[Path] = []
 
-	for speaker, text in parse_script_lines(script_path):
+	for idx, (speaker, text) in enumerate(parse_script_lines(script_path), start=1):
 		host = select_host(hosts, speaker)
-		filename = f"{host.id}_{host.seed}_{abs(hash(text)) % 10_000}.wav"
+		digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
+		filename = f"{idx:05d}_{host.id}_{host.seed}_{digest}.wav"
 		path = output_dir / filename
 		generated.append(synthesize_text(text, host, path))
 

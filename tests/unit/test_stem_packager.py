@@ -138,6 +138,11 @@ def test_package_stems_integrates_with_synthesizer_and_manifest_writer(
 
     stem_manifest = stem_packager.package_stems(job_dir, export_dir=stems_export)
     assert stem_manifest["stem_count"] == 3
+    assert [(entry["speaker_id"], entry["segment_number"]) for entry in stem_manifest["stems"]] == [
+        ("a", 1),
+        ("b", 1),
+        ("a", 2),
+    ]
 
     export_manifest = manifest_writer.create_manifest(job_dir, export_dir=export_root)
     stem_entries = [entry for entry in export_manifest["files"] if entry["type"] == "stem"]

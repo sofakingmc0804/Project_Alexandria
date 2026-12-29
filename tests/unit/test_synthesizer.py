@@ -299,3 +299,87 @@ hosts:
         hosts = synthesizer.load_hosts_config(str(config))
         
         assert hosts[0].language == "fr"
+
+
+def test_parse_script_lines_strips_bold_speaker_tags(tmp_path):
+    script = tmp_path / "script.md"
+    script.write_text(
+        "## Chapter 1\n"
+        "**Alex:** Opening overview.\n"
+        "**Jordan**: Follow-up: with colon.\n"
+        "Alex: Plain line\n"
+        "Unattributed line\n",
+        encoding="utf-8",
+    )
+
+    pairs = list(synthesizer.parse_script_lines(script))
+    assert pairs == [
+        ("Alex", "Opening overview."),
+        ("Jordan", "Follow-up: with colon."),
+        ("Alex", "Plain line"),
+        ("Narrator", "Unattributed line"),
+    ]
+
+
+def test_synthesize_script_preserves_order_and_repeated_lines(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALEXANDRIA_VOICE_CACHE_DIR", str(tmp_path / "voice_cache"))
+    script = tmp_path / "script.md"
+    script.write_text(
+        "**Alex:** Welcome back.\n"
+        "**Jordan:** Glad to be here.\n"
+        "**Alex:** Welcome back.\n",
+        encoding="utf-8",
+    )
+
+    stems_dir = tmp_path / "stems"
+    generated = synthesizer.synthesize_script(script, stems_dir)
+
+    assert len(generated) == 3
+    assert len({p.name for p in generated}) == 3
+    assert sorted(stems_dir.glob("*.wav")) == generated
+    assert generated[0].read_bytes() == generated[2].read_bytes()
+    assert generated[0].read_bytes() != generated[1].read_bytes()
+
+
+def test_synthesize_script_is_deterministic_across_pythonhashseed(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    script = tmp_path / "script.md"
+    script.write_text(
+        "**Jordan:** First turn.\n"
+        "**Alex:** Second turn.\n"
+        "**Jordan:** Third turn.\n",
+        encoding="utf-8",
+    )
+
+    outputs = []
+    for seed_idx, hash_seed in enumerate(("1", "987654")):
+        stems_dir = tmp_path / f"stems_{seed_idx}"
+        env = os.environ.copy()
+        env["PYTHONHASHSEED"] = hash_seed
+        env["ALEXANDRIA_GUARD_SKIP"] = "1"
+        env["ALEXANDRIA_VOICE_CACHE_DIR"] = str(tmp_path / "voice_cache")
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "app.packages.tts.synthesizer",
+                str(script),
+                str(stems_dir),
+            ],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert proc.returncode == 0, proc.stderr
+        files = sorted(p.name for p in stems_dir.glob("*.wav"))
+        assert len(files) == 3
+        outputs.append(files)
+
+    assert outputs[0] == outputs[1]
+    assert outputs[0][0].startswith("00001_host_b_")
+    assert outputs[0][1].startswith("00002_host_a_")
+    assert outputs[0][2].startswith("00003_host_b_")
