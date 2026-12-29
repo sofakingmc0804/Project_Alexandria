@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from app.packages.eval import lufs_checker, qc_runner, ragas_scorer
 
 
@@ -242,3 +244,123 @@ def test_qc_runner_passes_complete_valid_job(tmp_path: Path) -> None:
     assert report["issues"] == []
     saved = json.loads((job_dir / "qc_report.json").read_text(encoding="utf-8"))
     assert saved == report
+
+
+def test_lufs_checker_finds_export_mix_from_cwd_dist_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = tmp_path / "workspace"
+    job_dir = workspace / "deep" / "nested" / "ep_42"
+    job_dir.mkdir(parents=True)
+    export_dir = workspace / "dist" / "export" / "ep_42"
+    export_dir.mkdir(parents=True)
+    exported_mix = export_dir / "output_mix.mp3"
+    exported_mix.write_bytes(b"ID3demo")
+
+    monkeypatch.chdir(workspace)
+    found = lufs_checker.find_mix_file(Path("deep/nested/ep_42"))
+    assert found == exported_mix.resolve()
+
+    with patch.object(
+        lufs_checker,
+        "mock_lufs_measurement",
+        return_value={"integrated_lufs": -16.0, "loudness_range": 7.5, "true_peak_dbtp": -1.2},
+    ):
+        result = lufs_checker.check_lufs_compliance("deep/nested/ep_42")
+
+    assert result["job_id"] == "ep_42"
+    assert result["audio_file"] == "output_mix.mp3"
+    assert result["passed"] is True
+    assert not (job_dir / "output_mix.wav").exists()
+
+
+def test_eval_modules_resolve_dot_and_parent_traversal_job_ids(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job_dir = tmp_path / "episode_99"
+    nested = job_dir / "nested"
+    nested.mkdir(parents=True)
+    (job_dir / "script.md").write_text(
+        "## Chapter 1\n\n**Alex:** Neural networks learn layered representations from data.\n"
+        "**Jordan:** That capability powers modern speech and language systems today.\n",
+        encoding="utf-8",
+    )
+    (job_dir / "outline.yaml").write_text("title: Episode 99\n", encoding="utf-8")
+    (job_dir / "output_mix.wav").write_bytes(b"RIFFep99")
+    (job_dir / "continuity_report.json").write_text(
+        json.dumps({"passed": True, "blockers": [], "warnings": [], "issues": []}),
+        encoding="utf-8",
+    )
+    (job_dir / "audit_report.json").write_text(
+        json.dumps(
+            {
+                "total_sentences": 2,
+                "avg_groundedness": 0.9,
+                "grounded_sentences": 2,
+                "sentence_audits": [
+                    {"sentence_id": 0, "top_relevance": 0.85, "groundedness": 0.9},
+                    {"sentence_id": 1, "top_relevance": 0.82, "groundedness": 0.9},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.chdir(job_dir)
+    ragas_result = ragas_scorer.calculate_ragas_scores(".")
+    assert ragas_result["job_id"] == "episode_99"
+
+    with patch.object(
+        lufs_checker,
+        "mock_lufs_measurement",
+        return_value={"integrated_lufs": -16.0, "loudness_range": 7.0, "true_peak_dbtp": -1.2},
+    ):
+        lufs_result = lufs_checker.check_lufs_compliance(".")
+    assert lufs_result["job_id"] == "episode_99"
+
+    monkeypatch.chdir(tmp_path)
+    with patch.object(
+        qc_runner,
+        "run_lufs_check",
+        return_value={"passed": True, "issues": []},
+    ):
+        qc_report = qc_runner.run_qc("episode_99/nested/..")
+    assert qc_report["job_id"] == "episode_99"
+    assert qc_report["passed"] is True
+    assert json.loads((job_dir / "ragas_scores.json").read_text(encoding="utf-8"))["job_id"] == "episode_99"
+    assert json.loads((job_dir / "wer_report.json").read_text(encoding="utf-8"))["job_id"] == "episode_99"
+    assert json.loads((job_dir / "qc_report.json").read_text(encoding="utf-8"))["job_id"] == "episode_99"
+
+
+def test_eval_modules_reject_non_directory_and_root_job_paths(tmp_path: Path) -> None:
+    file_path = tmp_path / "not_a_dir.txt"
+    file_path.write_text("demo", encoding="utf-8")
+    root_path = Path(tmp_path.anchor)
+
+    for fn in (
+        ragas_scorer.calculate_ragas_scores,
+        lufs_checker.check_lufs_compliance,
+        qc_runner.run_qc,
+    ):
+        with pytest.raises(NotADirectoryError):
+            fn(str(file_path))
+        with pytest.raises(ValueError, match="Cannot derive job_id"):
+            fn(str(root_path))
+
+
+def test_qc_runner_preserves_error_details_for_ragas_and_lufs_failures(tmp_path: Path) -> None:
+    job_dir = tmp_path / "qc_error_details"
+    job_dir.mkdir()
+    (job_dir / "script.md").write_text("**Alex:** Hello world today.\n", encoding="utf-8")
+    (job_dir / "outline.yaml").write_text("title: Demo\n", encoding="utf-8")
+
+    with (
+        patch.object(qc_runner, "run_ragas_check", return_value={"passed": False, "error": "ragas crashed"}),
+        patch.object(qc_runner, "run_wer_check", return_value={"passed": True}),
+        patch.object(qc_runner, "run_lufs_check", return_value={"passed": False, "error": "lufs crashed"}),
+    ):
+        report = qc_runner.run_qc(str(job_dir))
+
+    assert report["passed"] is False
+    assert "RAGAS check failed: ragas crashed" in report["issues"]
+    assert "LUFS check failed: lufs crashed" in report["issues"]

@@ -8,6 +8,11 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+if __package__:
+    from ._paths import resolve_job_dir
+else:
+    from _paths import resolve_job_dir
+
 def load_script(job_dir: Path) -> str:
     """Load the expected script"""
     script_path = job_dir / 'script.md'
@@ -123,10 +128,7 @@ def mock_tts_transcription(script: str) -> str:
 
 def evaluate_wer(job_dir: str) -> Dict:
     """Evaluate WER for TTS output"""
-    job_path = Path(job_dir)
-    if not job_path.exists():
-        print(f"Error: Job directory {job_dir} not found")
-        sys.exit(1)
+    job_path, job_id = resolve_job_dir(job_dir)
     
     # Load expected script
     script = load_script(job_path)
@@ -150,7 +152,7 @@ def evaluate_wer(job_dir: str) -> Dict:
     passed = wer <= threshold
     
     results = {
-        'job_id': job_path.name,
+        'job_id': job_id,
         'wer': round(wer, 4),
         'wer_percent': round(wer_percent, 2),
         'threshold': threshold,
@@ -167,7 +169,7 @@ def evaluate_wer(job_dir: str) -> Dict:
         json.dump(results, f, indent=2)
     
     # Print summary
-    print(f"WER Evaluation for {job_path.name}:")
+    print(f"WER Evaluation for {job_id}:")
     print(f"  Reference words: {len(reference)}")
     print(f"  Hypothesis words: {len(hypothesis)}")
     print(f"  WER: {wer_percent:.2f}% (threshold: {threshold * 100}%)")

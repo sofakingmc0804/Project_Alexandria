@@ -8,6 +8,11 @@ import sys
 from pathlib import Path
 from typing import Dict, Any
 
+if __package__:
+    from ._paths import resolve_job_dir
+else:
+    from _paths import resolve_job_dir
+
 def load_audit_report(job_dir: Path) -> Dict[str, Any]:
     """Load RAG audit report from job directory"""
     audit_path = job_dir / 'audit_report.json'
@@ -94,10 +99,7 @@ def calculate_ragas_scores(job_dir: str) -> Dict[str, Any]:
     Calculate RAGAS metrics for a job
     Returns groundedness, context_precision, context_recall scores
     """
-    job_path = Path(job_dir)
-    if not job_path.exists():
-        print(f"Error: Job directory {job_dir} not found")
-        sys.exit(1)
+    job_path, job_id = resolve_job_dir(job_dir)
     
     # Load necessary data
     audit_report = load_audit_report(job_path)
@@ -121,7 +123,7 @@ def calculate_ragas_scores(job_dir: str) -> Dict[str, Any]:
     )
     
     results = {
-        'job_id': job_path.name,
+        'job_id': job_id,
         'metrics': {
             'groundedness': round(groundedness, 3),
             'context_precision': round(context_precision, 3),
@@ -150,7 +152,7 @@ def calculate_ragas_scores(job_dir: str) -> Dict[str, Any]:
         json.dump(results, f, indent=2)
     
     # Print summary
-    print(f"RAGAS Scores for {job_path.name}:")
+    print(f"RAGAS Scores for {job_id}:")
     print(f"  Groundedness:       {groundedness:.3f} (threshold: {groundedness_threshold})")
     print(f"  Context Precision:  {context_precision:.3f} (threshold: {precision_threshold})")
     print(f"  Context Recall:     {context_recall:.3f} (threshold: {recall_threshold})")

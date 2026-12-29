@@ -10,22 +10,40 @@ from pathlib import Path
 from typing import Dict, Optional
 import random
 
-def find_mix_file(job_dir: Path) -> Optional[Path]:
+if __package__:
+    from ._paths import resolve_job_dir
+else:
+    from _paths import resolve_job_dir
+
+
+def find_mix_file(job_dir: Path, job_id: Optional[str] = None) -> Optional[Path]:
     """Find the mixed audio file in job directory or dist/export"""
+    resolved_job_dir = job_dir.resolve()
+    resolved_job_id = job_id if job_id is not None else resolved_job_dir.name
+
     # Check job directory
     for candidate in ('output_mix.wav', 'mix.wav'):
-        mix_path = job_dir / candidate
+        mix_path = resolved_job_dir / candidate
         if mix_path.exists():
             return mix_path
-    
-    # Check dist/export
-    export_dir = job_dir.parent.parent / 'dist' / 'export' / job_dir.name
-    if export_dir.exists():
-        for ext in ['.wav', '.mp3', '.opus']:
-            mix_path = export_dir / f'output_mix{ext}'
-            if mix_path.exists():
-                return mix_path
-    
+
+    # Check dist/export in cwd and workspace-relative parent layout
+    if resolved_job_id:
+        candidate_export_dirs = [
+            Path('dist') / 'export' / resolved_job_id,
+            resolved_job_dir.parent.parent / 'dist' / 'export' / resolved_job_id,
+        ]
+        seen: set[Path] = set()
+        for export_dir in candidate_export_dirs:
+            resolved_export_dir = export_dir.resolve()
+            if resolved_export_dir in seen or not resolved_export_dir.exists():
+                continue
+            seen.add(resolved_export_dir)
+            for ext in ['.wav', '.mp3', '.opus']:
+                mix_path = resolved_export_dir / f'output_mix{ext}'
+                if mix_path.exists():
+                    return mix_path
+
     return None
 
 def mock_lufs_measurement(audio_file: Path) -> Dict[str, float]:
@@ -52,13 +70,10 @@ def mock_lufs_measurement(audio_file: Path) -> Dict[str, float]:
 
 def check_lufs_compliance(job_dir: str) -> Dict:
     """Check LUFS compliance for mixed audio"""
-    job_path = Path(job_dir)
-    if not job_path.exists():
-        print(f"Error: Job directory {job_dir} not found")
-        sys.exit(1)
-    
+    job_path, job_id = resolve_job_dir(job_dir)
+
     # Find audio file
-    mix_file = find_mix_file(job_path)
+    mix_file = find_mix_file(job_path, job_id)
     if not mix_file:
         print("Warning: No mix file found, creating placeholder")
         mix_file = job_path / 'output_mix.wav'
@@ -88,7 +103,7 @@ def check_lufs_compliance(job_dir: str) -> Dict:
         issues.append(f"True peak {measurements['true_peak_dbtp']} dBTP exceeds {max_true_peak} dBTP")
     
     results = {
-        'job_id': job_path.name,
+        'job_id': job_id,
         'audio_file': str(mix_file.name),
         'measurements': measurements,
         'targets': {
@@ -110,7 +125,7 @@ def check_lufs_compliance(job_dir: str) -> Dict:
         json.dump(results, f, indent=2)
     
     # Print summary
-    print(f"LUFS Check for {job_path.name}:")
+    print(f"LUFS Check for {job_id}:")
     print(f"  Audio file: {mix_file.name}")
     print(f"  Integrated LUFS: {measurements['integrated_lufs']} (target: {target_lufs} ±{lufs_tolerance})")
     print(f"  Loudness Range: {measurements['loudness_range']} LU")

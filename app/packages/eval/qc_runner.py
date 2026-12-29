@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Dict
 import subprocess
 
+if __package__:
+    from ._paths import resolve_job_dir
+else:
+    from _paths import resolve_job_dir
+
 EVAL_DIR = Path(__file__).resolve().parent
 
 
@@ -86,13 +91,19 @@ def check_deliverables(job_dir: Path) -> Dict:
         'passed': len(missing) == 0
     }
 
+def _collect_check_issues(label: str, result: Dict) -> list[str]:
+    reported = result.get('issues')
+    if isinstance(reported, list) and reported:
+        return [str(item) for item in reported]
+    if 'error' in result:
+        return [f"{label} check failed: {result['error']}"]
+    return [f"{label} check failed"]
+
+
 def run_qc(job_dir: str) -> Dict:
-    job_path = Path(job_dir)
-    if not job_path.exists():
-        print(f'Error: Job directory {job_dir} not found')
-        sys.exit(1)
-    
-    print(f'Running QC checks for {job_path.name}...')
+    job_path, job_id = resolve_job_dir(job_dir)
+
+    print(f'Running QC checks for {job_id}...')
     print('1. RAGAS...')
     ragas_results = run_ragas_check(job_path)
     print('2. WER...')
@@ -114,7 +125,7 @@ def run_qc(job_dir: str) -> Dict:
     
     issues = []
     if not ragas_results.get('passed', False):
-        issues.extend(ragas_results.get('issues', ['RAGAS check failed']))
+        issues.extend(_collect_check_issues('RAGAS', ragas_results))
     if not wer_results.get('passed', False):
         if 'error' in wer_results:
             issues.append(f"WER check failed: {wer_results['error']}")
@@ -125,7 +136,7 @@ def run_qc(job_dir: str) -> Dict:
         else:
             issues.append('WER check failed')
     if not lufs_results.get('passed', False):
-        issues.extend(lufs_results.get('issues', ['LUFS check failed']))
+        issues.extend(_collect_check_issues('LUFS', lufs_results))
     if not continuity_results.get('passed', True):
         if continuity_results.get('blockers', 0) > 0:
             issues.append(f"{continuity_results['blockers']} continuity blockers found")
@@ -135,7 +146,7 @@ def run_qc(job_dir: str) -> Dict:
         issues.append(f"Missing files: {', '.join(deliverables_results['missing'])}")
     
     report = {
-        'job_id': job_path.name,
+        'job_id': job_id,
         'passed': all_passed,
         'checks': {
             'ragas': {'passed': ragas_results.get('passed', False)},

@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from app.packages.eval import wer_calculator
 
 
@@ -115,3 +117,33 @@ def test_cli_invocation_writes_report_preserving_bold_dialogue(tmp_path: Path) -
     assert saved["job_id"] == "cli_bold_job"
     assert saved["reference_words"] == 10
     assert saved["passed"] is True
+
+
+def test_evaluate_wer_resolves_relative_and_parent_traversal_job_id(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job_dir = tmp_path / "rel_job"
+    (job_dir / "nested").mkdir(parents=True)
+    (job_dir / "script.md").write_text(
+        "**Alex:** Clear audio verification checks relative job directories.\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.chdir(job_dir)
+    dot_result = wer_calculator.evaluate_wer(".")
+    assert dot_result["job_id"] == "rel_job"
+
+    monkeypatch.chdir(tmp_path)
+    parent_result = wer_calculator.evaluate_wer("rel_job/nested/..")
+    assert parent_result["job_id"] == "rel_job"
+
+
+def test_evaluate_wer_rejects_non_directory_and_root_paths(tmp_path: Path) -> None:
+    file_path = tmp_path / "file.txt"
+    file_path.write_text("demo", encoding="utf-8")
+
+    with pytest.raises(NotADirectoryError):
+        wer_calculator.evaluate_wer(str(file_path))
+
+    with pytest.raises(ValueError, match="Cannot derive job_id"):
+        wer_calculator.evaluate_wer(str(Path(tmp_path.anchor)))
