@@ -133,6 +133,66 @@ class TestChunkText:
         # Should create at least one chunk
         assert len(chunks) >= 1
 
+    def test_chunk_text_sentence_preserves_punctuation_and_exact_offsets(self, sample_config):
+        text = "First sentence. Second sentence. Third sentence. Fourth sentence."
+        chunks = source_indexer.chunk_text(text, sample_config)
+
+        assert len(chunks) == 1
+        assert chunks[0]['text'] == text
+        assert chunks[0]['char_start'] == 0
+        assert chunks[0]['char_end'] == len(text)
+
+        repeated = " ".join(f"Repeated sentence number {i} stays grounded." for i in range(12))
+        config = {**sample_config, 'chunking': {'strategy': 'sentence', 'chunk_size': 15, 'chunk_overlap': 4}}
+        multi_chunks = source_indexer.chunk_text(repeated, config)
+
+        assert len(multi_chunks) > 2
+        prev_start = -1
+        for expected_id, chunk in enumerate(multi_chunks):
+            assert chunk['chunk_id'] == expected_id
+            assert chunk['char_start'] > prev_start
+            assert chunk['char_end'] <= len(repeated)
+            assert repeated[chunk['char_start']:chunk['char_end']] == chunk['text']
+            prev_start = chunk['char_start']
+
+    def test_chunk_text_sentence_oversized_single_sentence_advances(self, sample_config):
+        long_sentence = " ".join(["word"] * 25) + "."
+        text = f"{long_sentence} Short follow up."
+        config = {**sample_config, 'chunking': {'strategy': 'sentence', 'chunk_size': 10, 'chunk_overlap': 2}}
+
+        chunks = source_indexer.chunk_text(text, config)
+
+        assert [c['text'] for c in chunks] == [long_sentence, "Short follow up."]
+        for chunk in chunks:
+            assert text[chunk['char_start']:chunk['char_end']] == chunk['text']
+
+    def test_chunk_text_fixed_stops_at_end_without_redundant_tail_chunks(self, sample_config):
+        config = {**sample_config, 'chunking': {'strategy': 'fixed', 'chunk_size': 100, 'chunk_overlap': 64}}
+        text = "0123456789" * 50  # 500 chars: 400-char window, 144-char stride
+
+        chunks = source_indexer.chunk_text(text, config)
+
+        assert [(c['char_start'], c['char_end']) for c in chunks] == [(0, 400), (144, 500)]
+        for expected_id, chunk in enumerate(chunks):
+            assert chunk['chunk_id'] == expected_id
+            assert text[chunk['char_start']:chunk['char_end']] == chunk['text']
+
+    @pytest.mark.parametrize(
+        "chunking_cfg",
+        [
+            {'strategy': 'fixed', 'chunk_size': 50, 'chunk_overlap': 50},
+            {'strategy': 'fixed', 'chunk_size': 50, 'chunk_overlap': 64},
+            {'strategy': 'fixed', 'chunk_size': 50, 'chunk_overlap': -1},
+            {'strategy': 'fixed', 'chunk_size': 0, 'chunk_overlap': 0},
+            {'strategy': 'sentence', 'chunk_size': 0, 'chunk_overlap': 0},
+        ],
+    )
+    def test_chunk_text_rejects_invalid_chunk_size_and_overlap(self, sample_config, chunking_cfg):
+        config = {**sample_config, 'chunking': chunking_cfg}
+
+        with pytest.raises(ValueError):
+            source_indexer.chunk_text("Some sample text. Another sentence.", config)
+
 
 class TestEmbedChunks:
     """Test chunk embedding."""

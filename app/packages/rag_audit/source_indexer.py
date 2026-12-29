@@ -6,10 +6,11 @@ Supports both FAISS (local) and Qdrant (server-based) backends.
 """
 
 import json
+import re
 import numpy as np
 import yaml
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 
 
 def load_config(config_path: str = 'configs/retrieval.yaml') -> Dict[str, Any]:
@@ -40,6 +41,33 @@ def load_embedding_model(config: Dict[str, Any]):
         raise RuntimeError(f"Failed to load embedding model '{model_name}': {exc}") from exc
 
 
+def _extract_sentence_spans(text: str) -> List[Tuple[int, int]]:
+    """Return trimmed (start, end) character spans for sentences in text."""
+    spans: List[Tuple[int, int]] = []
+    start = 0
+    for match in re.finditer(r'(?<=[.!?])\s+', text):
+        end = match.start()
+        seg = text[start:end]
+        leading = len(seg) - len(seg.lstrip())
+        trailing = len(seg) - len(seg.rstrip())
+        s_idx = start + leading
+        e_idx = end - trailing
+        if s_idx < e_idx:
+            spans.append((s_idx, e_idx))
+        start = match.end()
+
+    if start < len(text):
+        seg = text[start:]
+        leading = len(seg) - len(seg.lstrip())
+        trailing = len(seg) - len(seg.rstrip())
+        s_idx = start + leading
+        e_idx = len(text) - trailing
+        if s_idx < e_idx:
+            spans.append((s_idx, e_idx))
+
+    return spans
+
+
 def chunk_text(text: str, config: Dict[str, Any]) -> List[Dict[str, Any]]:
     """
     Chunk text according to strategy in config.
@@ -59,62 +87,82 @@ def chunk_text(text: str, config: Dict[str, Any]) -> List[Dict[str, Any]]:
     chunks = []
     
     if strategy == 'sentence':
-        # Simple sentence-based chunking
-        sentences = text.split('. ')
-        current_chunk = ""
+        if chunk_size <= 0:
+            raise ValueError(f"chunk_size must be positive, got {chunk_size}")
+
+        spans = _extract_sentence_spans(text)
+        if not spans:
+            return []
+
+        def _estimate_tokens(indices: List[int]) -> float:
+            chunk_slice = text[spans[indices[0]][0]:spans[indices[-1]][1]]
+            return len(chunk_slice.split()) * 1.3
+
+        current_indices: List[int] = []
         chunk_id = 0
-        
-        for sentence in sentences:
-            sentence = sentence.strip()
-            if not sentence:
-                continue
-            
-            # Rough token estimate (words * 1.3)
-            estimated_tokens = len(current_chunk.split()) * 1.3
-            
-            if estimated_tokens >= chunk_size and current_chunk:
+
+        for idx in range(len(spans)):
+            if current_indices and _estimate_tokens(current_indices) >= chunk_size:
+                c_start = spans[current_indices[0]][0]
+                c_end = spans[current_indices[-1]][1]
                 chunks.append({
                     'chunk_id': chunk_id,
-                    'text': current_chunk.strip(),
-                    'char_start': text.find(current_chunk),
-                    'char_end': text.find(current_chunk) + len(current_chunk)
+                    'text': text[c_start:c_end],
+                    'char_start': c_start,
+                    'char_end': c_end
                 })
                 chunk_id += 1
-                
-                # Overlap: keep last sentence
-                last_sentences = '. '.join(current_chunk.split('. ')[-2:])
-                current_chunk = last_sentences + '. ' + sentence
+
+                overlap: List[int] = []
+                for keep_count in (2, 1):
+                    if len(current_indices) > keep_count:
+                        candidate = current_indices[-keep_count:]
+                        if _estimate_tokens(candidate) < chunk_size:
+                            overlap = candidate
+                            break
+                current_indices = overlap + [idx]
             else:
-                current_chunk += (' ' if current_chunk else '') + sentence
-        
-        # Add final chunk
-        if current_chunk.strip():
+                current_indices.append(idx)
+
+        if current_indices:
+            c_start = spans[current_indices[0]][0]
+            c_end = spans[current_indices[-1]][1]
             chunks.append({
                 'chunk_id': chunk_id,
-                'text': current_chunk.strip(),
-                'char_start': text.find(current_chunk),
-                'char_end': text.find(current_chunk) + len(current_chunk)
+                'text': text[c_start:c_end],
+                'char_start': c_start,
+                'char_end': c_end
             })
     
     elif strategy == 'fixed':
+        if chunk_size <= 0:
+            raise ValueError(f"chunk_size must be positive, got {chunk_size}")
+        if chunk_overlap < 0:
+            raise ValueError(f"chunk_overlap must be non-negative, got {chunk_overlap}")
+        if chunk_overlap >= chunk_size:
+            raise ValueError(
+                f"chunk_overlap ({chunk_overlap}) must be smaller than chunk_size ({chunk_size})"
+            )
+
         # Fixed-size character chunks with overlap
+        window_chars = chunk_size * 4  # ~4 chars per token
+        step_chars = (chunk_size - chunk_overlap) * 4
         text_len = len(text)
         chunk_id = 0
         start = 0
-        
+
         while start < text_len:
-            end = min(start + chunk_size * 4, text_len)  # ~4 chars per token
-            chunk_text = text[start:end]
-            
+            end = min(start + window_chars, text_len)
             chunks.append({
                 'chunk_id': chunk_id,
-                'text': chunk_text,
+                'text': text[start:end],
                 'char_start': start,
                 'char_end': end
             })
-            
+            if end >= text_len:
+                break
             chunk_id += 1
-            start += chunk_size * 4 - chunk_overlap * 4
+            start += step_chars
     
     else:
         # Default: treat whole text as one chunk
@@ -344,7 +392,7 @@ def index_sources(
         print(f"Error: Sources directory not found: {sources_dir}")
         return {'error': 'sources directory not found'}
     
-    source_files = list(sources_path.glob('*.txt'))
+    source_files = sorted(sources_path.glob('*.txt'))
     if not source_files:
         print(f"Warning: No source files found in {sources_dir}")
         return {'error': 'no source files found'}
