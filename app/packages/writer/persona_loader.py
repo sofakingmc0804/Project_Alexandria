@@ -46,7 +46,7 @@ def load_persona_cards(directory: Path = PERSONA_DIR) -> dict[str, PersonaCard]:
     for path in discover_persona_files(directory):
         persona_id = path.stem
         data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        lexical = data.get("lexical_preferences", {})
+        lexical = data.get("lexical_preferences") or {}
         personas[persona_id] = PersonaCard(
             id=persona_id,
             display_name=data.get("name"),
