@@ -137,6 +137,61 @@ class TestCalculateGroundedness:
         # Should have low score due to minimal word overlap
         assert score >= 0.0
 
+    def test_calculate_groundedness_ignores_punctuation_and_markdown(self):
+        sentences = auditor.extract_sentences('**Quantum** computing uses _qubits_.')
+        assert sentences == ['**Quantum** computing uses _qubits_.']
+
+        retrieved_chunks = [
+            {
+                'text': '"Quantum" computing uses, qubits!',
+                'source_id': 'source1'
+            }
+        ]
+
+        score, sources = auditor.calculate_groundedness(sentences[0], retrieved_chunks)
+
+        assert score == pytest.approx(1.0)
+        assert sources == ['source1']
+
+    def test_calculate_groundedness_preserves_contractions(self):
+        sentence = "It's working well."
+        retrieved_chunks = [
+            {
+                'text': "In practice, it\u2019s working well!",
+                'source_id': 'source2'
+            }
+        ]
+
+        score, sources = auditor.calculate_groundedness(sentence, retrieved_chunks)
+
+        assert score == pytest.approx(1.0)
+        assert sources == ['source2']
+
+        # Contractions should not split into standalone "'s"/"s" tokens that falsely match.
+        distinct_score, _ = auditor.calculate_groundedness(
+            "It's unique.",
+            [{'text': "He's different.", 'source_id': 'source3'}]
+        )
+        assert distinct_score == 0.0
+
+    def test_calculate_groundedness_punctuation_only_returns_zero(self):
+        for token in ('...', '___', '?!'):
+            score, sources = auditor.calculate_groundedness(
+                token,
+                [{'text': token, 'source_id': 'source1'}]
+            )
+            assert score == 0.0
+            assert sources == []
+
+    def test_calculate_groundedness_handles_none_chunk_text(self):
+        score, sources = auditor.calculate_groundedness(
+            "Quantum computing uses qubits.",
+            [{'text': None, 'source_id': 'source1'}]
+        )
+
+        assert score == 0.0
+        assert sources == []
+
 
 class TestRetrieveSources:
     """Test source retrieval."""
@@ -217,6 +272,41 @@ class TestAuditScript:
         assert 'avg_groundedness' in report
         assert 'passed' in report
         assert report['total_sentences'] > 0
+
+    @patch('app.packages.rag_audit.auditor.retrieve_sources')
+    def test_audit_script_passes_punctuated_grounded_sentences(
+        self, mock_retrieve, tmp_path, sample_config, mock_index_data
+    ):
+        script_path = tmp_path / "script.md"
+        script_path.write_text(
+            "## Chapter 1\n"
+            '**Host A:** "Quantum" computing uses, qubits!\n',
+            encoding='utf-8',
+        )
+
+        mock_retrieve.return_value = [
+            {
+                'text': 'Quantum computing uses qubits.',
+                'source_id': 'source1',
+                'relevance_score': 0.92,
+            }
+        ]
+
+        index, embeddings, metadata = mock_index_data
+        report = auditor.audit_script(
+            str(script_path),
+            index,
+            embeddings,
+            metadata,
+            Mock(),
+            sample_config,
+        )
+
+        assert report['total_sentences'] == 1
+        assert report['avg_groundedness'] == pytest.approx(1.0)
+        assert report['grounded_sentences'] == 1
+        assert report['passed'] is True
+        assert report['sentence_audits'][0]['supporting_sources'] == ['source1']
 
 
 class TestAuditJob:

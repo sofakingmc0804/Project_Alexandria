@@ -10,7 +10,16 @@ import numpy as np
 import yaml
 import re
 from pathlib import Path
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Set
+
+_WORD_RE = re.compile(r"[^\W_]+(?:'[^\W_]+)*")
+
+
+def _tokenize_words(text: Any) -> Set[str]:
+    """Extract lowercase word tokens, ignoring punctuation and markdown wrappers."""
+    if not isinstance(text, str) or not text:
+        return set()
+    return set(_WORD_RE.findall(text.replace("\u2019", "'").lower()))
 
 
 def load_config(config_path: str = 'configs/retrieval.yaml') -> Dict[str, Any]:
@@ -177,17 +186,15 @@ def calculate_groundedness(
         return 0.0, []
     
     # Simple heuristic: check word overlap with retrieved chunks
-    sentence_words = set(sentence.lower().split())
+    sentence_words = _tokenize_words(sentence)
+    if not sentence_words:
+        return 0.0, []
     
     max_overlap = 0.0
     supporting_sources = []
     
     for chunk in retrieved_chunks:
-        chunk_text = chunk.get('text', '')
-        chunk_words = set(chunk_text.lower().split())
-        
-        if not sentence_words:
-            continue
+        chunk_words = _tokenize_words(chunk.get('text'))
         
         # Jaccard similarity
         overlap = len(sentence_words & chunk_words) / len(sentence_words | chunk_words)
