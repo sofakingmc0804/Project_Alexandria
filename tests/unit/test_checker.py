@@ -184,6 +184,42 @@ class TestCheckContinuity:
         assert result['passed'] is False
         assert 'No script found' in result['blockers']
         assert len(result['warnings']) > 0  # Also has short script warning
+
+    def test_check_continuity_whitespace_only_script(self, tmp_path):
+        job_dir = tmp_path / "job_whitespace"
+        job_dir.mkdir()
+
+        script_path = job_dir / "script.md"
+        script_path.write_text(" \n\t" * 40, encoding="utf-8")
+
+        result = checker.check_continuity(str(job_dir))
+
+        assert result["passed"] is False
+        assert result["blockers"] == ["No script found"]
+        assert "Script seems very short" in result["warnings"]
+
+        saved_report = json.loads((job_dir / "continuity_report.json").read_text(encoding="utf-8"))
+        assert saved_report["passed"] is False
+        assert saved_report["blockers"] == ["No script found"]
+        assert "Script seems very short" in saved_report["warnings"]
+
+    def test_check_continuity_whitespace_padded_short_script(self, tmp_path):
+        job_dir = tmp_path / "job_padded_short"
+        job_dir.mkdir()
+
+        script_path = job_dir / "script.md"
+        script_path.write_text("   Short script.   " + (" " * 120), encoding="utf-8")
+
+        result = checker.check_continuity(str(job_dir))
+
+        assert result["passed"] is True
+        assert result["blockers"] == []
+        assert result["warnings"] == ["Script seems very short"]
+
+        saved_report = json.loads((job_dir / "continuity_report.json").read_text(encoding="utf-8"))
+        assert saved_report["passed"] is True
+        assert saved_report["blockers"] == []
+        assert saved_report["warnings"] == ["Script seems very short"]
     
     def test_check_continuity_minimal_valid_script(self, tmp_path):
         job_dir = tmp_path / "job_007"

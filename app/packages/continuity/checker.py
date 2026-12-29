@@ -19,10 +19,12 @@ def check_continuity(jdir):
     warnings = []
     blockers = []
 
-    if not script:
+    stripped_script = script.strip()
+
+    if not stripped_script:
         blockers.append("No script found")
 
-    if len(script) < 100:
+    if len(stripped_script) < 100:
         warnings.append("Script seems very short")
 
     report = {
