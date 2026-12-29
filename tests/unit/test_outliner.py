@@ -137,6 +137,110 @@ class TestCreateChapters:
             )
             assert ch['duration_minutes'] == pytest.approx(expected_duration)
 
+    def test_create_chapters_condensed_restores_chronological_order(self):
+        segs = [
+            {
+                'id': 'seg_01',
+                'start_ms': 0,
+                'end_ms': 600_000,
+                'text': 'Short intro',
+            },
+            {
+                'id': 'seg_02',
+                'start_ms': 600_000,
+                'end_ms': 1_200_000,
+                'text': 'Key early section with substantial explanation of the core concept',
+            },
+            {
+                'id': 'seg_03',
+                'start_ms': 1_200_000,
+                'end_ms': 1_800_000,
+                'text': 'Brief aside',
+            },
+            {
+                'id': 'seg_04',
+                'start_ms': 1_800_000,
+                'end_ms': 2_400_000,
+                'text': 'Closing synthesis with the longest and most comprehensive breakdown of results and takeaways',
+            },
+        ]
+
+        chapters, actual_target = outliner.create_chapters(segs, 60, 'condensed')
+
+        assert actual_target == pytest.approx(19.8)
+        assert [ch['segment_ids'] for ch in chapters] == [['seg_02'], ['seg_04']]
+        assert [ch['order'] for ch in chapters] == [1, 2]
+        assert chapters[0]['description'].startswith('Key early section')
+        assert chapters[1]['description'].startswith('Closing synthesis')
+        assert [s['id'] for s in segs] == ['seg_01', 'seg_02', 'seg_03', 'seg_04']
+
+    def test_create_chapters_topic_focus_restores_chronological_order(self):
+        segs = [
+            {
+                'id': 'seg_a',
+                'start_ms': 0,
+                'end_ms': 300_000,
+                'text': 'Brief opening',
+            },
+            {
+                'id': 'seg_b',
+                'start_ms': 300_000,
+                'end_ms': 600_000,
+                'text': 'Detailed middle analysis of the primary topic and evidence',
+            },
+            {
+                'id': 'seg_c',
+                'start_ms': 600_000,
+                'end_ms': 900_000,
+                'text': 'Most detailed closing argument covering every aspect of the core topic in full',
+            },
+        ]
+
+        chapters, actual_target = outliner.create_chapters(segs, 60, 'topic_focus')
+
+        assert actual_target == pytest.approx(10.2)
+        assert len(chapters) == 1
+        assert chapters[0]['segment_ids'] == ['seg_b', 'seg_c']
+        assert chapters[0]['duration_minutes'] == 10.0
+        assert chapters[0]['description'].startswith('Detailed middle analysis')
+
+    def test_create_chapters_equal_start_ms_preserves_input_order(self):
+        segs = [
+            {
+                'id': 'seg_first',
+                'start_ms': 0,
+                'end_ms': 300_000,
+                'text': 'Shorter opening host turn',
+            },
+            {
+                'id': 'seg_second',
+                'start_ms': 0,
+                'end_ms': 300_000,
+                'text': 'Longer co-starting commentary from the second speaker at timestamp zero',
+            },
+        ]
+
+        chapters, _ = outliner.create_chapters(segs, 60, 'topic_focus')
+
+        assert len(chapters) == 1
+        assert chapters[0]['segment_ids'] == ['seg_first', 'seg_second']
+
+    def test_create_chapters_full_mode_keeps_input_selection_order(self):
+        segs = [
+            {'id': 'seg_01', 'start_ms': 0, 'end_ms': 600_000, 'text': 'Short'},
+            {
+                'id': 'seg_02',
+                'start_ms': 600_000,
+                'end_ms': 1_200_000,
+                'text': 'Much longer second segment that should not displace seg_01 in full mode',
+            },
+        ]
+
+        chapters, actual_target = outliner.create_chapters(segs, 10, 'full')
+
+        assert actual_target == 10.0
+        assert [ch['segment_ids'] for ch in chapters] == [['seg_01']]
+
 
 class TestValidateOutline:
     """Test outline validation logic."""

@@ -42,6 +42,7 @@ def test_planner_pipeline_generates_script(planner_job, monkeypatch):
     outline = outliner.generate_outline(str(job_dir))
     assert outline["validation"]["passed"]
     assert outline["chapters"], "Chapters should be created"
+    assert outline["chapters"][0]["segment_ids"] == ["s1", "s2", "s3"]
 
     selection = selector.select_segments(str(job_dir))
     assert selection["num_selected"] == 3
@@ -55,6 +56,7 @@ def test_planner_pipeline_generates_script(planner_job, monkeypatch):
     script_path = Path(script_info["script_path"])
     content = script_path.read_text(encoding="utf-8")
     assert "Alex" in content and "Jordan" in content
+    assert content.index("Intro block.") < content.index("Deep dive material.") < content.index("Closing remarks.")
 
     report = checker.check_continuity(job_dir)
     assert report["passed"]

@@ -29,21 +29,27 @@ def create_chapters(segs, target, mode='full'):
 
     # Sort segments by relevance/importance if not in full mode
     # For condensed/topic_focus, prioritize segments with more text content
+    indexed_segs = list(enumerate(segs))
     if mode != 'full':
-        segs = sorted(segs, key=lambda s: len(s.get('text', '')), reverse=True)
+        indexed_segs.sort(key=lambda item: len(item[1].get('text', '')), reverse=True)
 
     # Select segments to meet target duration
     selected, accum = [], 0.0
-    for s in segs:
-        dur = est_dur(s)
+    for item in indexed_segs:
+        dur = est_dur(item[1])
         if accum + dur <= actual_target * 1.1:  # Allow 10% overage
-            selected.append(s)
+            selected.append(item)
             accum += dur
         if accum >= actual_target * 0.9:  # Stop when we hit 90% of target
             break
 
     if not selected:
-        selected = segs[:1]  # Always include at least one segment
+        selected = indexed_segs[:1]  # Always include at least one segment
+
+    if mode != 'full':
+        selected.sort(key=lambda item: (item[1]['start_ms'], item[0]))
+
+    selected = [item[1] for item in selected]
 
     # Create chapters from selected segments
     total = sum(est_dur(s) for s in selected)
